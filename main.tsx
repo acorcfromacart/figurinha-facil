@@ -147,6 +147,9 @@ function App() {
         ? exportSticker(file, clip, setProgress)
         : exportClip(file, clip, setProgress, () => setFallback(true)));
       setResult(requested);
+      if (navigator.userActivation?.isActive && navigator.canShare?.({ files: [requested] })) {
+        await shareFile(requested);
+      }
     } catch (error) {
       setMessage(error instanceof Error && /150 MB|500 KB|5 segundos|animação|Conversão indisponível/.test(error.message)
         ? error.message : 'Não foi possível exportar. Tente um trecho menor ou outro vídeo MP4 ou MOV.');
@@ -156,15 +159,13 @@ function App() {
   }
 
   const isSticker = result?.type === 'image/webp';
-  const shareData = result && !isSticker ? { files: [result] } : undefined;
-  const canShare = !!(shareData && navigator.canShare?.(shareData));
-  async function share() {
-    if (!shareData) return;
+  const canShare = !!(result && navigator.canShare?.({ files: [result] }));
+  async function shareFile(file: File) {
     try {
-      await navigator.share(shareData);
+      await navigator.share({ files: [file] });
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
-        setMessage('O compartilhamento falhou. Baixe o vídeo e anexe-o no WhatsApp.');
+        setMessage('O menu de compartilhamento não abriu. Tente compartilhar novamente ou baixe o arquivo.');
       }
     }
   }
@@ -258,10 +259,10 @@ function App() {
         <h2>{isSticker ? 'Sua figurinha está pronta' : 'Seu vídeo está pronto'}</h2>
         {isSticker ? <img src={resultURL} alt="Prévia da figurinha animada" /> : <video src={resultURL} controls playsInline preload="metadata" />}
         <div className="result-actions">
-          {canShare && <button className="primary" onClick={share}><Share size={18} /> Compartilhar vídeo</button>}
+          {canShare && result && <button className="primary" onClick={() => shareFile(result)}><Share size={18} /> {isSticker ? 'Compartilhar WebP' : 'Compartilhar vídeo'}</button>}
           <a className="secondary" href={resultURL} download={result?.name}><ArrowDownToLine size={18} /> {isSticker ? 'Baixar WebP' : 'Baixar MP4'}</a>
         </div>
-        <p>{isSticker ? 'Baixe o WebP e importe o arquivo com um app que aceite figurinhas animadas.' : canShare ? 'Escolha WhatsApp no menu de compartilhamento.' : 'Baixe o MP4 e anexe-o em uma conversa do WhatsApp.'}</p>
+        <p>{isSticker ? (canShare ? 'Escolha um app de figurinhas compatível no menu para importar o WebP como figurinha.' : 'Baixe o WebP e importe-o em um app que aceite figurinhas animadas.') : canShare ? 'Escolha WhatsApp no menu de compartilhamento.' : 'Baixe o MP4 e anexe-o em uma conversa do WhatsApp.'}</p>
       </section>}
       {message && <p className="error" role="alert">{message}</p>}
     </main>

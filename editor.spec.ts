@@ -77,6 +77,16 @@ for (const audio of [true, false]) {
 }
 
 test('exporta figurinha WebP animada de até 5 s e 500 KB', async ({ page }, info) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', {
+      value: ({ files }: ShareData) => files?.[0]?.type === 'image/webp',
+    });
+    Object.defineProperty(navigator, 'share', {
+      value: async ({ files }: ShareData) => {
+        document.documentElement.dataset.sharedFile = files?.[0]?.name;
+      },
+    });
+  });
   const fixture = info.outputPath('entrada.mp4');
   execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=320x240:r=30',
     '-t', '6', '-c:v', 'libx264', fixture]);
@@ -88,6 +98,8 @@ test('exporta figurinha WebP animada de até 5 s e 500 KB', async ({ page }, inf
   await page.getByLabel('Texto ou emoji').fill('Oi 👋');
   await sticker.click();
   await expect(page.getByRole('heading', { name: 'Sua figurinha está pronta' })).toBeVisible();
+  await page.getByRole('button', { name: 'Compartilhar WebP' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-shared-file', 'figurinha-facil.webp');
   const pending = page.waitForEvent('download');
   await page.getByRole('link', { name: 'Baixar WebP' }).click();
   const file = info.outputPath('figurinha.webp');

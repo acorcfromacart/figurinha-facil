@@ -6,7 +6,7 @@ Editor web em português para criar figurinhas animadas sem som e vídeos quadra
 
 1. Abra o [Figurinha Fácil](https://acorcfromacart.github.io/figurinha-facil/) e selecione um MP4 ou MOV.
 2. Ajuste início, fim, zoom, posição, texto ou emoji e a opção de áudio. Use **Reproduzir trecho** para conferir o resultado.
-3. Para uma figurinha, escolha até 5 segundos e toque em **Exportar figurinha WebP**. Baixe o arquivo e importe-o em um app compatível com figurinhas animadas do WhatsApp.
+3. Para uma figurinha, escolha até 5 segundos e toque em **Exportar figurinha WebP**. Use **Compartilhar WebP** para abrir o menu do aparelho, quando disponível, e escolha um app compatível com figurinhas animadas do WhatsApp. O download também está disponível.
 4. Para um vídeo de até 10 segundos, toque em **Exportar MP4**. Use **Compartilhar vídeo** quando o navegador oferecer compartilhamento de arquivos, ou baixe o MP4 e anexe-o à conversa do WhatsApp.
 
 A figurinha é um WebP animado de 512 × 512, sem som e com no máximo 500 KB. A importação pelo iPhone passa por um app de figurinhas. O MP4 contém vídeo H.264 em MP4 de 512 × 512, com áudio AAC quando habilitado e disponível na origem. O WhatsApp documenta a importação de figurinhas animadas em WebP por um app iOS nativo, sem um fluxo público documentado para importar figurinhas sonoras a partir de um site. [Documentação oficial do WhatsApp](https://github.com/WhatsApp/stickers/blob/main/iOS/README.md)
