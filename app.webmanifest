@@ -1,0 +1,12 @@
+{
+  "id": "./",
+  "name": "Figurinha Fácil",
+  "short_name": "Figurinha Fácil",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7f2",
+  "theme_color": "#152921",
+  "icons": [{"src": "./icon.png", "sizes": "512x512", "type": "image/png"}]
+}
