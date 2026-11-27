@@ -17,6 +17,16 @@ for (const audio of [true, false]) {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     if (!audio) await page.addInitScript(() => { Reflect.deleteProperty(window, 'VideoEncoder'); });
+    if (audio) await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'canShare', {
+        value: ({ files }: ShareData) => files?.[0]?.type === 'video/mp4',
+      });
+      Object.defineProperty(navigator, 'share', {
+        value: async ({ files }: ShareData) => {
+          document.documentElement.dataset.sharedFile = files?.[0]?.name;
+        },
+      });
+    });
     const fixture = info.outputPath(audio ? 'entrada.mov' : 'entrada.mp4');
     execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=320x240:r=30',
       '-f', 'lavfi', '-i', 'sine=frequency=880:sample_rate=48000', '-t', '5', '-c:v', 'libx264', '-c:a', 'aac', fixture]);
@@ -43,18 +53,23 @@ for (const audio of [true, false]) {
     await page.getByRole('button', { name: 'Exportar MP4' }).click();
     if (!audio) await expect(page.getByRole('status').filter({ hasText: 'modo de compatibilidade' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Seu vídeo está pronto' })).toBeVisible();
-    const url = await page.getByRole('link', { name: 'Baixar MP4' }).getAttribute('href');
-    const bytes = await page.evaluate(async url => Array.from(new Uint8Array(await (await fetch(url!)).arrayBuffer())), url);
-    const meta = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', '-i', 'pipe:0'],
-      { input: Buffer.from(bytes), encoding: 'utf8' }));
+    const downloaded = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Baixar MP4' }).click();
+    const exported = info.outputPath('exportado.mp4');
+    await (await downloaded).saveAs(exported);
+    const meta = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', exported],
+      { encoding: 'utf8' }));
     expect(meta.streams[0]).toMatchObject({ codec_name: 'h264', width: 512, height: 512 });
     expect(meta.streams.filter((stream: { codec_name: string }) => stream.codec_name === 'aac')).toHaveLength(audio ? 1 : 0);
     expect(Math.abs(Number(meta.format.duration) - (audio ? 2.5 : 1))).toBeLessThan(.15);
     if (audio) {
-      const decoded = execFileSync('ffmpeg', ['-v', 'error', '-i', 'pipe:0', '-map', '0:a:0', '-f', 's16le', 'pipe:1'],
-        { input: Buffer.from(bytes) });
+      const decoded = execFileSync('ffmpeg', ['-v', 'error', '-i', exported, '-map', '0:a:0', '-f', 's16le', 'pipe:1']);
       expect(decoded.some((value: number) => value !== 0)).toBeTruthy();
       expect(Math.abs(Number(meta.streams[1].start_time) - Number(meta.streams[0].start_time))).toBeLessThan(.1);
+    }
+    if (audio) {
+      await page.getByRole('button', { name: 'Compartilhar vídeo' }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-shared-file', 'figurinha-facil.mp4');
     }
     expect(errors).toEqual([]);
   });
