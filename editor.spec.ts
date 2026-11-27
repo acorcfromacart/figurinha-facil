@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 test('recusa arquivos que não são vídeos e alterna o tema', async ({ page }) => {
@@ -74,3 +75,39 @@ for (const audio of [true, false]) {
     expect(errors).toEqual([]);
   });
 }
+
+test('exporta figurinha WebP animada de até 5 s e 500 KB', async ({ page }, info) => {
+  const fixture = info.outputPath('entrada.mp4');
+  execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=320x240:r=30',
+    '-t', '6', '-c:v', 'libx264', fixture]);
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles(fixture);
+  const sticker = page.getByRole('button', { name: 'Exportar figurinha WebP' });
+  await expect(sticker).toBeDisabled();
+  await page.getByRole('button', { name: 'Ajustar trecho para 5 s' }).click();
+  await page.getByLabel('Texto ou emoji').fill('Oi 👋');
+  await sticker.click();
+  await expect(page.getByRole('heading', { name: 'Sua figurinha está pronta' })).toBeVisible();
+  const pending = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Baixar WebP' }).click();
+  const file = info.outputPath('figurinha.webp');
+  await (await pending).saveAs(file);
+  const bytes = readFileSync(file);
+  expect(bytes.byteLength).toBeLessThanOrEqual(500_000);
+  expect(bytes.toString('ascii', 8, 16)).toBe('WEBPVP8X');
+  expect(bytes.readUIntLE(24, 3) + 1).toBe(512);
+  expect(bytes.readUIntLE(27, 3) + 1).toBe(512);
+  let duration = 0;
+  let frames = 0;
+  for (let offset = 12; offset + 8 < bytes.length;) {
+    const size = bytes.readUInt32LE(offset + 4);
+    if (bytes.toString('ascii', offset, offset + 4) === 'ANMF') {
+      duration += bytes.readUIntLE(offset + 20, 3);
+      frames++;
+    }
+    offset += 8 + size + (size % 2);
+  }
+  expect(frames).toBeGreaterThan(1);
+  expect(duration).toBeGreaterThan(4700);
+  expect(duration).toBeLessThanOrEqual(5000);
+});

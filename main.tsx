@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDownToLine, Clapperboard, Film, ImagePlus, LockKeyhole, Maximize, Moon, Pause, Play, Share, Sun, Volume2 } from 'lucide-react';
-import { cropSquare, exportClip, MAX_FILE, paintCaption, SIZE, type Clip } from './media';
+import { ArrowDownToLine, Clapperboard, Film, ImagePlus, LockKeyhole, Maximize, Moon, Pause, Play, Share, Sticker, Sun, Volume2 } from 'lucide-react';
+import { cropSquare, exportClip, exportSticker, MAX_FILE, paintCaption, SIZE, STICKER_SECONDS, type Clip, type ExportFormat } from './media';
 import './style.css';
 
 const defaults: Clip = { start: 0, end: 10, zoom: 1, x: 0, y: 0, caption: '', audio: true };
@@ -134,7 +134,7 @@ function App() {
     }
   }
 
-  async function generate() {
+  async function generate(format: ExportFormat) {
     if (!file || busy) return;
     video.current?.pause();
     setMessage('');
@@ -143,16 +143,20 @@ function App() {
     setFallback(false);
     setBusy(true);
     try {
-      setResult(await exportClip(file, clip, setProgress, () => setFallback(true)));
+      const requested = await (format === 'webp'
+        ? exportSticker(file, clip, setProgress)
+        : exportClip(file, clip, setProgress, () => setFallback(true)));
+      setResult(requested);
     } catch (error) {
-      setMessage(error instanceof Error && /150 MB|Conversão indisponível/.test(error.message)
+      setMessage(error instanceof Error && /150 MB|500 KB|5 segundos|animação|Conversão indisponível/.test(error.message)
         ? error.message : 'Não foi possível exportar. Tente um trecho menor ou outro vídeo MP4 ou MOV.');
     } finally {
       setBusy(false);
     }
   }
 
-  const shareData = result ? { files: [result] } : undefined;
+  const isSticker = result?.type === 'image/webp';
+  const shareData = result && !isSticker ? { files: [result] } : undefined;
   const canShare = !!(shareData && navigator.canShare?.(shareData));
   async function share() {
     if (!shareData) return;
@@ -180,7 +184,7 @@ function App() {
       {!ready && <section className="welcome">
         <div className="intro">
           <h1>De vídeo a <em>reação.</em></h1>
-          <p>Recorte um momento, ajuste o enquadramento e compartilhe o vídeo com som no WhatsApp.</p>
+          <p>Recorte um momento e exporte uma figurinha animada ou um vídeo com som.</p>
         </div>
         <section className="card upload" aria-label="Importar vídeo"
           onDragOver={event => { event.preventDefault(); setDragOver(true); }}
@@ -196,7 +200,7 @@ function App() {
         </section>
         <div className="details">
           <span><LockKeyhole size={17} /> Processamento no seu dispositivo</span>
-          <span><Maximize size={17} /> Vídeo quadrado de até 10 s</span>
+          <span><Maximize size={17} /> Figurinha até 5 s · vídeo até 10 s</span>
         </div>
       </section>}
       <input ref={picker} type="file" accept="video/*,.mov,.mp4,.m4v,.webm" hidden onChange={event => {
@@ -237,7 +241,12 @@ function App() {
               onChange={event => edit({ caption: event.target.value })} placeholder="Opcional" /></label>
             <label className="audio"><Volume2 size={21} /> Manter áudio original<input type="checkbox" checked={clip.audio}
               onChange={event => edit({ audio: event.target.checked })} /></label>
-            <button className="primary wide" type="button" onClick={generate}><Clapperboard size={19} /> Exportar MP4</button>
+            <button className="primary wide" type="button" disabled={clip.end - clip.start > STICKER_SECONDS + 1e-6}
+              onClick={() => generate('webp')}><Sticker size={19} /> Exportar figurinha WebP</button>
+            {clip.end - clip.start > STICKER_SECONDS + 1e-6 &&
+              <button className="secondary wide" type="button" onClick={() => edit({ end: clip.start + STICKER_SECONDS })}>Ajustar trecho para 5 s</button>}
+            <p className="export-note">WebP sem som · requer um app de figurinhas para importar no WhatsApp.</p>
+            <button className="secondary wide" type="button" onClick={() => generate('mp4')}><Clapperboard size={19} /> Exportar MP4</button>
           </fieldset>
         </div>
       </section>}
@@ -246,17 +255,17 @@ function App() {
         <progress value={progress || undefined} max={1} aria-label="Progresso da exportação" />
       </div>}
       {resultURL && <section className="card result" tabIndex={-1} ref={resultPanel}>
-        <h2>Seu vídeo está pronto</h2>
-        <video src={resultURL} controls playsInline preload="metadata" />
+        <h2>{isSticker ? 'Sua figurinha está pronta' : 'Seu vídeo está pronto'}</h2>
+        {isSticker ? <img src={resultURL} alt="Prévia da figurinha animada" /> : <video src={resultURL} controls playsInline preload="metadata" />}
         <div className="result-actions">
           {canShare && <button className="primary" onClick={share}><Share size={18} /> Compartilhar vídeo</button>}
-          <a className="secondary" href={resultURL} download={result?.name}><ArrowDownToLine size={18} /> Baixar MP4</a>
+          <a className="secondary" href={resultURL} download={result?.name}><ArrowDownToLine size={18} /> {isSticker ? 'Baixar WebP' : 'Baixar MP4'}</a>
         </div>
-        <p>{canShare ? 'Escolha WhatsApp no menu de compartilhamento.' : 'Baixe o MP4 e anexe-o em uma conversa do WhatsApp.'}</p>
+        <p>{isSticker ? 'Baixe o WebP e importe o arquivo com um app que aceite figurinhas animadas.' : canShare ? 'Escolha WhatsApp no menu de compartilhamento.' : 'Baixe o MP4 e anexe-o em uma conversa do WhatsApp.'}</p>
       </section>}
       {message && <p className="error" role="alert">{message}</p>}
     </main>
-    <footer>O WhatsApp recebe o arquivo como vídeo. Figurinhas sonoras nativas exigem suporte do próprio WhatsApp.</footer>
+    <footer>MP4 é enviado como vídeo. Para usar o WebP como figurinha no WhatsApp, importe o arquivo pelo app de figurinhas.</footer>
   </div>;
 }
 

@@ -99,7 +99,7 @@ footer { max-width: 680px; margin: 24px auto 0; text-align: center; color: var(-
 .editor-grid > * { min-width: 0; }
 .preview, .controls, .result, .status { padding: 14px; }
 .preview { align-self: start; }
-canvas, .result video { display: block; width: 100%; aspect-ratio: 1; border-radius: 14px; background: #14261e; margin-bottom: 12px; }
+canvas, .result video, .result img { display: block; width: 100%; aspect-ratio: 1; border-radius: 14px; background: #14261e; margin-bottom: 12px; }
 .source { position: fixed; top: 0; left: 0; width: 2px; height: 2px; opacity: .001; pointer-events: none; }
 .controls { margin: 0; min-inline-size: 0; display: grid; gap: 10px; }
 .controls h2 { font-size: 1.12rem; }
@@ -120,7 +120,7 @@ input[type="range"] { width: 100%; margin: 0; min-height: 26px; accent-color: va
 progress { width: 100%; accent-color: var(--accent); }
 .result { text-align: center; }
 .result h2 { margin-bottom: 12px; }
-.result video { max-width: 300px; margin-inline: auto; }
+.result video, .result img { max-width: 300px; margin-inline: auto; }
 .result-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
 .result p { margin-top: 10px; }
 .error { background: var(--error-bg); color: var(--error-text); border-radius: 14px; padding: 12px; }
@@ -131,3 +131,5 @@ progress { width: 100%; accent-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+.export-note { font-size: .875rem; }
